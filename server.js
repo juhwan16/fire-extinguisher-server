@@ -1,4 +1,4 @@
-// server.js (환경 변수 적용 + 태블릿 연결용 포트 8080)
+// server.js (환경 변수 적용 + Render 자동 포트 설정)
 
 const express = require('express');
 const bodyParser = require('body-parser');
@@ -8,13 +8,13 @@ const jwt = require('jsonwebtoken');
 require('dotenv').config(); // .env 파일 로드를 위해 추가
 const path = require('path');
 const fs = require('fs');
-const multer = require('multer'); // multer import
 
 const User = require('./models/user');
 const extinguisherRoutes = require('./routes/extinguishers'); // 소화기 라우터 import
 
 const app = express();
-const PORT = 8080; // ✅ 포트 번호를 8080으로 변경했습니다.
+// 🚨 수정: process.env.PORT를 사용하여 Render가 지정한 포트를 사용하도록 변경
+const PORT = process.env.PORT || 8080; 
 
 // 환경 변수(.env 파일)에서 값 읽어오기
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -49,7 +49,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // 미들웨어 설정
 app.use(express.json()); // application/json 파싱
-app.use(express.urlencoded({ extended: true })); // 폼 데이터 파싱 (선택 사항)
+app.use(express.urlencoded({ extended: true })); // 폼 데이터 파싱
 
 // --- 사용자 인증 API (회원가입, 로그인) ---
 // 회원가입 API: POST /api/v1/register
@@ -109,9 +109,8 @@ app.post('/api/v1/login', async (req, res) => {
 // --- 소화기 API 라우터 연결 ---
 app.use('/api/v1/extinguishers', extinguisherRoutes);
 
-// 서버 시작 (태블릿 접근을 위해 0.0.0.0과 새 포트 사용)
-app.listen(PORT, '0.0.0.0', () => {
-    // ✅ 태블릿(실제 기기)이 접속해야 할 주소와 포트 번호를 안내합니다.
-    console.log(`서버가 PC의 모든 IP 주소 포트 ${PORT}에서 실행 중입니다.`);
-    console.log(`접속 주소(태블릿용): http://192.168.105.39:8080/api/v1`); 
+// 서버 시작 (Render가 PORT 환경 변수를 제공하면 그 포트를 사용)
+app.listen(PORT, () => { // 🚨 PORT 변수만 사용하여 모든 인터페이스에서 리스닝
+    console.log(`서버가 포트 ${PORT}에서 실행 중입니다.`);
+    // 🚨 Render 배포 후에는 아래 로컬 접속 주소는 의미가 없습니다.
 });
